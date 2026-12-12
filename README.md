@@ -14,7 +14,6 @@ Developed for the Robot Programming final assignment (Universidad Carlos III de 
 - [Communication Overview](#communication-overview)
 - [ROS 2 Bridge](#ros-2-bridge)
 - [Rosbag Recording](#rosbag-recording)
-- [Authors](#authors)
  
 ## Features
  
