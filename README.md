@@ -1,110 +1,117 @@
-# DDR Bomb: ROS 1 + ROS 2 Robot Programming Final Assignment
-
-A rhythm game (DDR Bomb) controlled through ROS nodes. The game is split into
-four ROS 1 nodes that communicate through topics, services and parameters, and
-a ROS 2 listener that receives the arrow-key commands through `ros1_bridge`.
-
+# DDR Bomb: ROS 1 + ROS 2 Game Controlled by Nodes
+ 
+A rhythm game (DDR Bomb) controlled through ROS nodes. The game is split into four ROS 1 nodes that communicate through topics, services and parameters, and a ROS 2 listener that receives the arrow-key commands through `ros1_bridge`.
+ 
+Developed for the Robot Programming final assignment (Universidad Carlos III de Madrid).
+ 
+## Table of Contents
+ 
+- [Features](#features)
+- [Repository Structure](#repository-structure)
+- [Requirements](#requirements)
+- [Installation and Build](#installation-and-build)
+- [Usage](#usage)
+- [Communication Overview](#communication-overview)
+- [ROS 2 Bridge](#ros-2-bridge)
+- [Rosbag Recording](#rosbag-recording)
+- [Authors](#authors)
+ 
+## Features
+ 
+- Player profile input in the game window (default) or in a terminal (`terminal_mode:=true`).
+- Keyboard control published as `std_msgs/String` (`LEFT`, `RIGHT`, `UP`, `DOWN`).
+- Three game phases: Welcome, Game and Final, with transitions logged.
+- Final score published as `std_msgs/Int64` and shown by the result node.
+- Two ROS 1 services: `/user_score` (score percentage per user) and `/difficulty` (change difficulty in phase 1).
+- Three ROS 1 parameters: `/user_name`, `/change_player_color`, `/screen_param`.
+- One launch file that starts the complete ROS 1 game.
+- ROS 2 listener node receiving `/keyboard_control` through `ros1_bridge`, with a recorded rosbag.
+ 
+## Repository Structure
+ 
 ```
 catkin_ws/src/
-  robot_info/          ROS 1 package: nodes, launcher, game code
+  robot_info/          ROS 1 package: nodes, launch file, game code
   robotinfo_msgs/      ROS 1 custom message and services
 ros2_ws/src/
   robot_info2/         ROS 2 listener node (robot_info2_node)
-  robot_info_msgs/     ROS 2 copy of the custom interfaces + ros1_bridge mapping
+  robot_info_msgs/     ROS 2 copy of the custom message and services
 bag_files/
   robot_info2.bag/     rosbag2 recording of /keyboard_control
-README_TWO.md          Part II notes
 ```
-
----
-
-## 1. Dependencies
-
+ 
+## Requirements
+ 
 | Component | Version |
 |---|---|
 | OS | Ubuntu 20.04 |
-| ROS 1 | ROS Noetic (`/opt/ros/noetic`) |
-| ROS 2 | ROS 2 Foxy (`/opt/ros/foxy`) |
+| ROS 1 | ROS Noetic |
+| ROS 2 | ROS 2 Foxy |
 | Python | 3 |
-
-Install the system packages:
-
+ 
+System packages:
+ 
 ```bash
 sudo apt update
 sudo apt install -y python3-pygame xterm ros-foxy-ros1-bridge ros-foxy-rosbag2
 ```
-
-`xterm` is only used by the optional `terminal_mode` and `control_xterm`
-launch arguments.
-
-> **Shell rule:** do not source ROS 1 and ROS 2 in the same terminal, except in
-> the one terminal that runs `ros1_bridge`.
-
----
-
-## 2. Build
-
+ 
+`xterm` is only needed for terminal input (`terminal_mode:=true`) and `control_xterm:=true`.
+ 
+> Do not source ROS 1 and ROS 2 in the same terminal, except the one running `ros1_bridge`.
+ 
+## Installation and Build
+ 
 ### ROS 1 workspace
-
+ 
 ```bash
 source /opt/ros/noetic/setup.bash
 cd catkin_ws
 catkin_make
 source devel/setup.bash
 ```
-
-`catkin_make` creates the top-level `src/CMakeLists.txt` link by itself.
-
-Check the custom services:
-
-```bash
-rossrv show robotinfo_msgs/GetUserScore
-rossrv show robotinfo_msgs/SetGameDifficulty
-```
-
+ 
 ### ROS 2 workspace
-
+ 
 ```bash
 source /opt/ros/foxy/setup.bash
 cd ros2_ws
-colcon build --packages-select robot_info2
+colcon build --packages-select robot_info_msgs robot_info2
 source install/setup.bash
 ```
-
----
-
-## 3. Running the game
-
-Run each step in its own terminal.
-
-### Terminal 1: ROS 1 launcher (starts the four ROS 1 nodes)
-
+ 
+## Usage
+ 
+Each step runs in its own terminal.
+ 
+### 1. Start the ROS 1 game
+ 
 ```bash
 source /opt/ros/noetic/setup.bash
 source catkin_ws/devel/setup.bash
 roslaunch robot_info robot_info.launch
 ```
-
-Optional launch arguments:
-
-| Argument | Default | Meaning |
+ 
+| Argument | Default | Description |
 |---|---|---|
-| `terminal_mode:=true` | `false` | Enter name, username and age in an xterm instead of the game window |
-| `control_backend:=auto` | `auto` | Keyboard backend of `control_node`: `auto`, `x11`, `pynput` or `termios` |
-| `control_xterm:=true` | `false` | Run `control_node` in an xterm with the `termios` backend |
-| `language:=en` | `en` | Interface language (`en` or `es`) |
-| `language_menu:=false` | `true` | Skip the language menu |
-| `welcome_seconds:=3.0` | `3.0` | How long the Welcome screen stays on |
-| `fps:=60` | `60` | Game frame rate |
-
-Example with terminal input:
-
+| `terminal_mode` | `false` | Enter player data in an xterm instead of the game window |
+| `control_backend` | `auto` | Keyboard backend: `auto`, `x11`, `pynput` or `termios` |
+| `control_xterm` | `false` | Run `control_node` in an xterm (`termios` backend) |
+| `language` | `en` | Interface language: `en` or `es` |
+| `language_menu` | `true` | Show the language menu |
+| `welcome_seconds` | `3.0` | Time the Welcome screen stays on |
+| `fps` | `60` | Game frame rate |
+ 
+By default, the player enters name, username and age in the game window. To enter them in a terminal:
+ 
 ```bash
 roslaunch robot_info robot_info.launch terminal_mode:=true
 ```
-
-### Terminal 2: ros1_bridge (the only terminal that sources both ROS 1 and ROS 2)
-
+ 
+### 2. Start the ros1_bridge
+ 
+This is the only terminal that sources both ROS 1 and ROS 2:
+ 
 ```bash
 source /opt/ros/noetic/setup.bash
 source catkin_ws/devel/setup.bash
@@ -112,119 +119,100 @@ source /opt/ros/foxy/setup.bash
 source ros2_ws/install/setup.bash
 ros2 run ros1_bridge dynamic_bridge
 ```
-
-### Terminal 3: ROS 2 listener
-
+ 
+### 3. Start the ROS 2 listener
+ 
 ```bash
 source /opt/ros/foxy/setup.bash
 source ros2_ws/install/setup.bash
 ros2 run robot_info2 robot_info2_node
 ```
-
-It logs every `/keyboard_control` command it receives.
-
-### Terminal 4: ROS 2 rosbag recording (optional)
-
+ 
+### 4. Record a rosbag (optional)
+ 
+From the repository root:
+ 
 ```bash
 source /opt/ros/foxy/setup.bash
 source ros2_ws/install/setup.bash
-cd ros2_ws/src/robot_info2/bag_files
-ros2 bag record -o robot_info2.bag /keyboard_control
+ros2 bag record -o bag_files/robot_info2.bag /keyboard_control
 ```
-
-Press `Ctrl-C` after playing to finish the recording. Inspect it with:
-
-```bash
-ros2 bag info robot_info2.bag
-```
-
-### Game controls
-
-- Setup screens (language, player, profile form): UP / DOWN to move, ENTER to confirm.
-- Game: arrow keys (LEFT, DOWN, UP, RIGHT).
-- After GAME OVER: ENTER starts another round.
-- ESC or closing the window quits.
-
----
-
-## 4. Running the nodes individually (without the launcher)
-
-With `roscore` running, in separate terminals:
-
+ 
+Inspect it with `ros2 bag info bag_files/robot_info2.bag`.
+ 
+### Running nodes without the launch file
+ 
+With `roscore` running:
+ 
 ```bash
 rosrun robot_info info_user_node.py
 rosrun robot_info game_node.py
 rosrun robot_info control_node.py
 rosrun robot_info result_node.py
 ```
-
-`control_node` also accepts `_backend:=auto|x11|termios|pynput`.
-
----
-
-## 5. Node-to-node communication
-
-| Kind | Name | Type | Direction |
+ 
+The launch file is recommended, because it also sets the parameters.
+ 
+### Game controls
+ 
+- Setup screens: UP / DOWN to move, ENTER to confirm.
+- Game: arrow keys.
+- After GAME OVER: ENTER starts another round.
+- ESC or closing the window quits.
+ 
+### Data storage
+ 
+Profiles and finished games are stored in SQLite at `~/.ros/ddr_bomb.sqlite3`. Set the `DDR_DB` environment variable to change the path.
+ 
+## Communication Overview
+ 
+| Type | Name | Message / service | Direction |
 |---|---|---|---|
 | Topic | `/user_information` | `robotinfo_msgs/GameUserMsg` | `info_user_node` → `game_node`, `result_game_node` |
-| Topic | `/keyboard_control` | `std_msgs/String` | `control_node` → `game_node`, and via `ros1_bridge` → `robot_info2_node` |
+| Topic | `/keyboard_control` | `std_msgs/String` | `control_node` → `game_node`, and → `robot_info2_node` via bridge |
 | Topic | `/result_information` | `std_msgs/Int64` | `game_node` → `result_game_node` |
 | Service | `/user_score` | `robotinfo_msgs/GetUserScore` | `result_game_node` (client) → `game_node` (server) |
-| Service | `/difficulty` | `robotinfo_msgs/SetGameDifficulty` | any caller → `game_node` |
-| Service | `/info_user_node/submit_profile` | `std_srvs/Trigger` | `game_node` → `info_user_node` |
+| Service | `/difficulty` | `robotinfo_msgs/SetGameDifficulty` | any client → `game_node` |
 | Parameter | `/user_name` | string | written by `game_node` |
-| Parameter | `/change_player_color` | int | set on `game_node`; 1 = Red, 2 = Purple, 3 = Blue |
-| Parameter | `/screen_param` | string | written by `game_node`: `phase1`, `phase2`, `phase3` |
-
-Message definitions:
-
+| Parameter | `/change_player_color` | int | 1 = Red, 2 = Purple, 3 = Blue |
+| Parameter | `/screen_param` | string | `phase1`, `phase2`, `phase3` |
+ 
+Message and service definitions:
+ 
 ```
 GameUserMsg.msg:       string name / string username / int64 age
 GetUserScore.srv:      string username --- int64 score
 SetGameDifficulty.srv: string change_difficulty --- bool success
 ```
-
-### Game phases
-
-- **Phase 1 (Welcome):** `info_user_node` publishes the profile on `/user_information`. `game_node` stores it and shows the player's name.
-- **Phase 2 (Game):** `control_node` publishes LEFT, RIGHT, UP or DOWN on `/keyboard_control`, and `game_node` moves the player.
-- **Phase 3 (Final):** `game_node` publishes the final score as `Int64` on `/result_information`, and `result_game_node` prints the result.
-
-### Calling the services
-
-Change the difficulty. It is accepted while the game is in `phase1`:
-
+ 
+Examples:
+ 
 ```bash
-rosservice call /difficulty "change_difficulty: 'medium'"
-```
-
-Get a player's percentage score:
-
-```bash
+rosservice call /difficulty "change_difficulty: 'medium'"   # only accepted in phase1
 rosservice call /user_score "username: 'player1'"
-```
-
-Read and change parameters:
-
-```bash
-rosparam get /user_name
 rosparam get /screen_param
 rosparam set /change_player_color 3
 ```
-
----
-
-## 6. ROS 2 bridge
-
-`ros1_bridge` forwards `/keyboard_control` from ROS 1 to ROS 2, and the ROS 2
-node `robot_info2_node` subscribes to it.
-
-The custom messages and services can be bridged too. `robot_info_msgs`
-contains the ROS 2 definitions, and `mapping_rules.yaml` maps them to the ROS 1
-`robotinfo_msgs` package. This part needs a `ros1_bridge` built from source.
-
-Check the mappings:
-
+ 
+### Game phases
+ 
+1. **Welcome:** `info_user_node` publishes the profile; `game_node` stores it and greets the player.
+2. **Game:** `control_node` publishes movement commands; `game_node` moves the player.
+3. **Final:** `game_node` publishes the final score on `/result_information`; `result_game_node` prints the result.
+ 
+## ROS 2 Bridge
+ 
+`ros1_bridge` forwards `/keyboard_control` from ROS 1 to ROS 2. `robot_info2_node` subscribes to it and logs each command.
+ 
+`ros1_bridge` pairs interfaces by package and message name; it does not read a mapping file. Custom messages and services are bridged when `robotinfo_msgs` (ROS 1) and `robot_info_msgs` (ROS 2) are both sourced in the bridge terminal, using a `ros1_bridge` built from source. Check the pairs with:
+ 
 ```bash
 ros2 run ros1_bridge dynamic_bridge --print-pairs | grep -E "robotinfo_msgs|robot_info_msgs"
 ```
+ 
+## Rosbag Recording
+ 
+`bag_files/robot_info2.bag` contains a rosbag2 recording of `/keyboard_control` (`std_msgs/String`), made with `ros2 bag record`.
+ 
+
+ 
