@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>robot_info</name>
+  <version>1.0.0</version>
+  <description>
+    ROS1 final assignment (Part I): info_user_node, game_node, control_node and
+    result_game_node communicating through /user_information,
+    /keyboard_control and /result_information.
+  </description>
+
+  <maintainer email="student@example.com">Li Bastero Gomez</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <build_depend>rospy</build_depend>
+  <build_depend>std_msgs</build_depend>
+  <build_depend>robotinfo_msgs</build_depend>
+
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>robotinfo_msgs</exec_depend>
+  <exec_depend>python3-pygame</exec_depend>
+
+  <export>
+  </export>
+</package>
