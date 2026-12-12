@@ -1,0 +1,69 @@
+<launch>
+  <!-- Launch arguments -->
+  <arg name="terminal_mode" default="false" />
+  <arg name="control_backend" default="auto" />
+  <arg name="control_xterm" default="false" />
+  <arg name="language" default="en" />
+  <arg name="language_menu" default="true" />
+  <arg name="welcome_seconds" default="3.0" />
+  <arg name="fps" default="60" />
+
+  <!-- Part II shared parameters on parameter server -->
+  <param name="/user_name" type="str" value="" />
+  <param name="/change_player_color" type="int" value="2" />
+  <param name="/screen_param" type="str" value="phase1" />
+
+  <!-- 1. info_user_node: GUI form mode (default) or interactive xterm mode -->
+  <node unless="$(arg terminal_mode)"
+        pkg="robot_info"
+        type="info_user_node.py"
+        name="info_user_node"
+        output="screen">
+    <param name="terminal_mode" value="false" />
+  </node>
+
+  <node if="$(arg terminal_mode)"
+        pkg="robot_info"
+        type="info_user_node.py"
+        name="info_user_node"
+        launch-prefix="xterm -e"
+        output="screen">
+    <param name="terminal_mode" value="true" />
+  </node>
+
+  <!-- 2. game_node: main DDR Bomb game + /user_score & /difficulty services -->
+  <node pkg="robot_info"
+        type="game_node.py"
+        name="game_node"
+        output="screen"
+        required="true">
+    <param name="language" value="$(arg language)" />
+    <param name="language_menu" value="$(arg language_menu)" />
+    <param name="welcome_seconds" value="$(arg welcome_seconds)" />
+    <param name="fps" value="$(arg fps)" />
+  </node>
+
+  <!-- 3. control_node: global X11/pynput hook (default) or xterm termios -->
+  <node unless="$(arg control_xterm)"
+        pkg="robot_info"
+        type="control_node.py"
+        name="control_node"
+        output="screen">
+    <param name="backend" value="$(arg control_backend)" />
+  </node>
+
+  <node if="$(arg control_xterm)"
+        pkg="robot_info"
+        type="control_node.py"
+        name="control_node"
+        launch-prefix="xterm -e"
+        output="screen">
+    <param name="backend" value="termios" />
+  </node>
+
+  <!-- 4. result_game_node: final score subscriber + /user_score service client -->
+  <node pkg="robot_info"
+        type="result_node.py"
+        name="result_game_node"
+        output="screen" />
+</launch>
